@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenPDF Studio — Free Privacy-First PDF Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    --ink:#1B2430;
+    --paper:#F7F5EF;
+    --paper-dim:#ECE8DD;
+    --stamp:#B5432F;
+    --teal:#2E6E68;
+    --muted:#6B7178;
+    --line:#D9D3C4;
+    --white:#FFFFFF;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+
+  /* Header */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 32px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:var(--paper);z-index:50;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:30px;height:30px;background:var(--ink);position:relative;flex-shrink:0;
+    clip-path:polygon(0 0, 70% 0, 100% 30%, 100% 100%, 0 100%);
+  }
+  .brand-mark::after{
+    content:"";position:absolute;top:0;right:0;width:9px;height:9px;
+    background:var(--paper);clip-path:polygon(0 0, 100% 0, 100% 100%);
+  }
+  .brand-name{font-size:19px;}
+  .badge{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;
+    color:var(--teal);border:1px solid var(--teal);padding:4px 8px;border-radius:20px;
+    text-transform:uppercase;
+  }
+
+  /* Hero */
+  .hero{
+    padding:64px 32px 40px;max-width:900px;margin:0 auto;text-align:center;
+  }
+  .hero .stamp{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:12px;
+    color:var(--stamp);border:2px solid var(--stamp);padding:5px 12px;
+    transform:rotate(-3deg);letter-spacing:.08em;margin-bottom:18px;border-radius:3px;
+  }
+  .hero h1{font-size:clamp(32px,5vw,52px);line-height:1.05;}
+  .hero p{color:var(--muted);font-size:17px;max-width:600px;margin:16px auto 0;line-height:1.55;}
+  .hero .facts{
+    display:flex;gap:22px;justify-content:center;margin-top:26px;flex-wrap:wrap;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);
+  }
+  .hero .facts span{border-left:2px solid var(--line);padding-left:8px;}
+  .hero .facts span:first-child{border-left:none;padding-left:0;}
+
+  /* Tool grid */
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:14px;max-width:1100px;margin:0 auto;padding:8px 32px 60px;
+  }
+  .card{
+    background:var(--white);border:1px solid var(--line);padding:20px 18px;
+    cursor:pointer;position:relative;transition:transform .15s ease, box-shadow .15s ease;
+    box-shadow:3px 3px 0 var(--paper-dim), 6px 6px 0 var(--line);
+  }
+  .card:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--paper-dim), 9px 9px 0 var(--line);}
+  .card .icon{font-size:24px;margin-bottom:10px;display:block;}
+  .card h3{font-size:16px;margin-bottom:4px;}
+  .card p{font-size:12.5px;color:var(--muted);margin:0;line-height:1.4;}
+
+  /* Workspace */
+  .workspace{display:none;max-width:900px;margin:0 auto;padding:24px 32px 80px;}
+  .workspace.active{display:block;}
+  .back{
+    background:none;border:none;font-family:'IBM Plex Mono',monospace;font-size:12px;
+    color:var(--muted);cursor:pointer;margin-bottom:18px;padding:0;
+  }
+  .back:hover{color:var(--ink);}
+  .ws-title{font-size:26px;margin-bottom:6px;}
+  .ws-sub{color:var(--muted);font-size:14px;margin-bottom:22px;}
+
+  .dropzone{
+    border:2px dashed var(--line);padding:40px 20px;text-align:center;
+    background:var(--white);cursor:pointer;transition:border-color .15s;
+  }
+  .dropzone.drag{border-color:var(--teal);background:#F0F5F4;}
+  .dropzone p{margin:0;color:var(--muted);font-size:14px;}
+  .dropzone .dz-main{font-size:15px;color:var(--ink);margin-bottom:4px;}
+
+  .filelist{margin-top:16px;display:flex;flex-direction:column;gap:8px;}
+  .file-row{
+    display:flex;align-items:center;gap:10px;background:var(--white);
+    border:1px solid var(--line);padding:10px 12px;font-size:13px;cursor:grab;
+  }
+  .file-row.dragging{opacity:.4;}
+  .file-row .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .file-row .fsize{color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px;}
+  .file-row button{
+    background:none;border:none;color:var(--stamp);cursor:pointer;font-size:16px;line-height:1;padding:2px 4px;
+  }
+  .drag-handle{color:var(--line);font-size:14px;}
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center;}
+  select,input[type="number"],input[type="text"]{
+    font-family:'IBM Plex Sans',sans-serif;padding:8px 10px;border:1px solid var(--line);
+    background:var(--white);font-size:13px;border-radius:2px;
+  }
+  label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:5px;}
+
+  .btn{
+    font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:14px;
+    background:var(--ink);color:var(--paper);border:none;padding:11px 22px;
+    cursor:pointer;border-radius:2px;transition:background .15s;
+  }
+  .btn:hover{background:#000;}
+  .btn:disabled{background:var(--line);color:var(--muted);cursor:not-allowed;}
+  .btn.secondary{background:none;border:1px solid var(--ink);color:var(--ink);}
+  .btn.secondary:hover{background:var(--ink);color:var(--paper);}
+
+  .status{
+    margin-top:16px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;
+    color:var(--teal);display:none;
+  }
+  .status.show{display:block;}
+  .status.error{color:var(--stamp);}
+
+  .result{
+    margin-top:20px;padding:18px;background:#F0F5F4;border:1px solid var(--teal);display:none;
+  }
+  .result.show{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .result .rtext{font-size:13.5px;}
+  .result .rtext strong{display:block;font-size:15px;margin-bottom:2px;}
+
+  .thumbs{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));
+    gap:12px;margin-top:16px;
+  }
+  .thumb{
+    background:var(--white);border:1px solid var(--line);padding:8px;cursor:grab;
+    text-align:center;position:relative;
+  }
+  .thumb.dragging{opacity:.4;}
+  .thumb img,.thumb canvas{width:100%;display:block;border:1px solid var(--paper-dim);}
+  .thumb .pnum{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-top:6px;}
+  .thumb .del{
+    position:absolute;top:4px;right:4px;background:var(--stamp);color:#fff;border:none;
+    width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1;
+  }
+
+  .radio-group{display:flex;gap:14px;font-size:13px;}
+  .radio-group label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);}
+
+  footer{
+    text-align:center;padding:30px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);
+  }
+  @media (max-width:600px){
+    header{padding:16px 18px;}
+    .hero{padding:44px 18px 30px;}
+    .grid{padding:8px 18px 44px;}
+    .workspace{padding:20px 18px 60px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-name">OpenPDF Studio</div>
+  </div>
+  <div class="badge">100% local · no uploads</div>
+</header>
+
+<div id="home">
+  <section class="hero">
+    <div class="stamp">PRIVATE · ON&#8209;DEVICE</div>
+    <h1>Your PDFs never leave your device.</h1>
+    <p>Merge, split, rotate, reorder, convert and stamp PDFs — free, with no account, no watermark, and no upload. Every operation runs right here in your browser.</p>
+    <div class="facts">
+      <span>No login</span>
+      <span>No file limits from us</span>
+      <span>Works offline</span>
+      <span>Zero tracking</span>
+    </div>
+  </section>
+
+  <div class="grid" id="toolGrid">
+    <div class="card" data-tool="merge"><span class="icon">📄</span><h3>Merge PDFs</h3><p>Combine multiple PDFs into one, in any order.</p></div>
+    <div class="card" data-tool="split"><span class="icon">✂️</span><h3>Split PDF</h3><p>Pull out a page range or split into single pages.</p></div>
+    <div class="card" data-tool="rotate"><span class="icon">🔄</span><h3>Rotate Pages</h3><p>Fix sideways or upside-down pages.</p></div>
+    <div class="card" data-tool="reorder"><span class="icon">📑</span><h3>Reorder / Delete</h3><p>Drag pages into order, remove the ones you don't need.</p></div>
+    <div class="card" data-tool="img2pdf"><span class="icon">🖼️</span><h3>Images → PDF</h3><p>Turn photos or scans into a single PDF.</p></div>
+    <div class="card" data-tool="pagenum"><span class="icon">🔢</span><h3>Add Page Numbers</h3><p>Number every page, your position and style.</p></div>
+    <div class="card" data-tool="watermark"><span class="icon">💧</span><h3>Add Watermark</h3><p>Stamp text across every page.</p></div>
+  </div>
+  <footer>Built for people who'd rather not upload their documents anywhere. No servers involved.</footer>
+</div>
+
+<!-- MERGE -->
+<div class="workspace" id="ws-merge">
+  <button class="back">← All tools</button>
+  <h2 class="ws-title">Merge PDFs</h2>
+  <p class="ws-sub">Add PDFs, drag to reorder, then merge into one file.</p>
+  <div class="dropzone" id="dz-merge"><p class="dz-main">Drop PDFs here or click to choose</p><p>Files are read locally — never uploaded</p></div>
+  <input type="file" id="in-merge" accept="application/pdf" multiple style="display:none">
+  <div class="filelist" id="list-merge"></div>
+  <div class="controls"><button class="btn" id="btn-merge" disabled>Merge PDFs</button></div>
+  <div class="status" id="status-merge"></div>
+  <div class="result" id="result-merge"></div>
+</div>
+
+<!-- SPLIT -->
+<div class="workspace" id="ws-split">
+  <button class="back">← All tools</button>
+  <h2 class="ws-title">Split PDF</h2>
+  <p class="ws-sub">Extract a page range, or split every page into its own file.</p>
+  <div class="dropzone" id="dz-split"><p class="dz-main">Drop a PDF here or click to choose</p><p>One file at a time</p></div>
+  <input type="file" id="in-split" accept="application/pdf" style="display:none">
+  <div class="filelist" id="list-split"></div>
+  <div class="controls" id="split-options" style="display:none">
+    <div class="radio-group">
+      <label><input type="radio" name="splitmode" value="range" checked> Extract page range</label>
+      <label><input type="radio" name="splitmode" value="each"> Split every page (.zip)</label>
+    </div>
+  </div>
+  <div class="controls" id="range-fields" style="display:none">
+    <label>From page <input type="number" id="split-from" min="1" value="1" style="width:80px"></label>
+    <label>To page <input type="number" id="split-to" min="1" value="1" style="width:80px"></label>
+  </div>
+  <div class="controls"><button class="btn" id="btn-split" disabled>Split PDF</button></div>
+  <div class="status" id="status-split"></div>
+  <div class="result" id="result-split"></div>
+</div>
+
+<!-- ROTATE -->
+<div class="workspace" id="ws-rotate">
+  <button class="back">← All tools</button>
+  <h2 class="ws-title">Rotate Pages</h2>
+  <p class="ws-sub">Rotate every page in the file by a fixed angle.</p>
+  <div class="dropzone" id="dz-rotate"><p class="dz-main">Drop a PDF here or click to choose</p><p>One file at a time</p></div>
+  <input type="file" id="in-rotate" accept="application/pdf" style="display:none">
+  <div class="filelist" id="list-rotate"></div>
+  <div class="controls" id="rotate-options" style="display:none">
+    <label>Rotate by
+      <select id="rotate-angle">
+        <option value="90">90° clockwise</option>
+        <option value="180">180°</option>
+        <option value="270">90° counter-clockwise</option>
+      </select>
+    </label>
+  </div>
+  <div class="controls"><button class="btn" id="btn-rotate" disabled>Rotate PDF</button></div>
+  <div class="status" id="status-rotate"></div>
+  <div class="result" id="result-rotate"></div>
+</div>
+
+<!-- REORDER -->
+<div class="workspace" id="ws-reorder">
+  <button class="back">← All tools</button>
+  <h2 class="ws-title">Reorder / Delete Pages</h2>
+  <p class="ws-sub">Drag thumbnails to reorder. Click × to remove a page.</p>
+  <div class="dropzone" id="dz-reorder"><p class="dz-main">Drop a PDF here or click to choose</p><p>One file at a time</p></div>
+  <input type="file" id="in-reorder" accept="application/pdf" style="display:none">
+  <div class="thumbs" id="thumbs-reorder"></div>
+  <div class="controls"><button class="btn" id="btn-reorder" disabled>Save Changes</button></div>
+  <div class="status" id="status-reorder"></div>
+  <div class="result" id="result-reorder"></div>
+</div>
+
+<!-- IMG2PDF -->
+<div class="workspace" id="ws-img2pdf">
+  <button class="back">← All tools</button>
+  <h2 class="ws-title">Images → PDF</h2>
+  <p class="ws-sub">Add images, drag to set order, combine into one PDF.</p>
+  <div class="dropzone" id="dz-img2pdf"><p class="dz-main">Drop images here or click to choose</p><p>JPG or PNG, any number</p></div>
+  <input type="file" id="in-img2pdf" accept="image/png,image/jpeg" multiple style="display:none">
+  <div class="filelist" id="list-img2pdf"></div>
+  <div class="controls"><button class="btn" id="btn-img2pdf" disabled>Create PDF</button></div>
+  <div class="status" id="status-img2pdf"></div>
+  <div class="result" id="result-img2pdf"></div>
+</div>
+
+<!-- PAGE NUMBERS -->
+<div class="workspace" id="ws-pagenum">
+  <button class="back">← All tools</button>
+  <h2 class="ws-title">Add Page Numbers</h2>
+  <p class="ws-sub">Number every page of your PDF.</p>
+  <div class="dropzone" id="dz-pagenum"><p class="dz-main">Drop a PDF here or click to choose</p><p>One file at a time</p></div>
+  <input type="file" id="in-pagenum" accept="application/pdf" style="display:none">
+  <div class="filelist" id="list-pagenum"></div>
+  <div class="controls" id="pagenum-options" style="display:none">
+    <label>Position
+      <select id="pagenum-pos">
+        <option value="bottom-center">Bottom center</option>
+        <option value="bottom-right">Bottom right</option>
+        <option value="bottom-left">Bottom left</option>
+        <option value="top-center">Top center</option>
+      </select>
+    </label>
+    <label>Start at <input type="number" id="pagenum-start" min="1" value="1" style="width:70px"></label>
+  </div>
+  <div class="controls"><button class="btn" id="btn-pagenum" disabled>Add Page Numbers</button></div>
+  <div class="status" id="status-pagenum"></div>
+  <div class="result" id="result-pagenum"></div>
+</div>
+
+<!-- WATERMARK -->
+<div class="workspace" id="ws-watermark">
+  <button class="back">← All tools</button>
+  <h2 class="ws-title">Add Watermark</h2>
+  <p class="ws-sub">Stamp text diagonally across every page.</p>
+  <div class="dropzone" id="dz-watermark"><p class="dz-main">Drop a PDF here or click to choose</p><p>One file at a time</p></div>
+  <input type="file" id="in-watermark" accept="application/pdf" style="display:none">
+  <div class="filelist" id="list-watermark"></div>
+  <div class="controls" id="watermark-options" style="display:none">
+    <label>Watermark text <input type="text" id="wm-text" value="CONFIDENTIAL" style="width:200px"></label>
+    <label>Opacity
+      <select id="wm-opacity">
+        <option value="0.15">Light</option>
+        <option value="0.3" selected>Medium</option>
+        <option value="0.5">Strong</option>
+      </select>
+    </label>
+  </div>
+  <div class="controls"><button class="btn" id="btn-watermark" disabled>Add Watermark</button></div>
+  <div class="status" id="status-watermark"></div>
+  <div class="result" id="result-watermark"></div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const { PDFDocument, degrees, rgb, StandardFonts } = PDFLib;
+
+// ---------- navigation ----------
+document.querySelectorAll('.card').forEach(c=>{
+  c.addEventListener('click', ()=>openTool(c.dataset.tool));
+});
+document.querySelectorAll('.back').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.workspace').forEach(w=>w.classList.remove('active'));
+    document.getElementById('home').style.display='block';
+  });
+});
+function openTool(name){
+  document.getElementById('home').style.display='none';
+  document.querySelectorAll('.workspace').forEach(w=>w.classList.remove('active'));
+  document.getElementById('ws-'+name).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function fmtSize(bytes){
+  if(bytes<1024) return bytes+' B';
+  if(bytes<1024*1024) return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/(1024*1024)).toFixed(1)+' MB';
+}
+function setStatus(id,msg,isError){
+  const el=document.getElementById(id);
+  el.textContent=msg; el.classList.add('show');
+  el.classList.toggle('error',!!isError);
+}
+function showResult(id,filename,blob){
+  const el=document.getElementById(id);
+  const url=URL.createObjectURL(blob);
+  el.innerHTML=`<div class="rtext"><strong>Done</strong>${filename}</div>
+    <a class="btn" href="${url}" download="${filename}">Download</a>`;
+  el.classList.add('show');
+}
+function setupDropzone(dzId, inputId, onFiles, multiple){
+  const dz=document.getElementById(dzId), input=document.getElementById(inputId);
+  dz.addEventListener('click',()=>input.click());
+  input.addEventListener('change',e=>onFiles(Array.from(e.target.files)));
+  ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
+  dz.addEventListener('drop',e=>{
+    const files=Array.from(e.dataTransfer.files);
+    onFiles(multiple?files:files.slice(0,1));
+  });
+}
+function makeFileRow(file, onRemove, draggable){
+  const row=document.createElement('div');
+  row.className='file-row';
+  row.draggable=!!draggable;
+  row.innerHTML=`${draggable?'<span class="drag-handle">⠿</span>':''}<span class="fname">${file.name}</span><span class="fsize">${fmtSize(file.size)}</span><button title="Remove">×</button>`;
+  row.querySelector('button').addEventListener('click',onRemove);
+  return row;
+}
+function enableListDrag(container, arr, rerender){
+  let dragIdx=null;
+  container.querySelectorAll('.file-row').forEach((row,i)=>{
+    row.addEventListener('dragstart',()=>{dragIdx=i;row.classList.add('dragging');});
+    row.addEventListener('dragend',()=>row.classList.remove('dragging'));
+    row.addEventListener('dragover',e=>e.preventDefault());
+    row.addEventListener('drop',e=>{
+      e.preventDefault();
+      if(dragIdx===null||dragIdx===i) return;
+      const [moved]=arr.splice(dragIdx,1);
+      arr.splice(i,0,moved);
+      rerender();
+    });
+  });
+}
+
+// ================= MERGE =================
+let mergeFiles=[];
+setupDropzone('dz-merge','in-merge', files=>{
+  mergeFiles.push(...files.filter(f=>f.type==='application/pdf'||f.name.endsWith('.pdf')));
+  renderMergeList();
+}, true);
+function renderMergeList(){
+  const list=document.getElementById('list-merge');
+  list.innerHTML='';
+  mergeFiles.forEach((f,i)=>{
+    list.appendChild(makeFileRow(f, ()=>{mergeFiles.splice(i,1);renderMergeList();}, true));
+  });
+  enableListDrag(list, mergeFiles, renderMergeList);
+  document.getElementById('btn-merge').disabled = mergeFiles.length<2;
+}
+document.getElementById('btn-merge').addEventListener('click', async ()=>{
+  setStatus('status-merge','Merging '+mergeFiles.length+' files locally…');
+  try{
+    const outPdf=await PDFDocument.create();
+    for(const f of mergeFiles){
+      const bytes=await f.arrayBuffer();
+      const src=await PDFDocument.load(bytes);
+      const pages=await outPdf.copyPages(src, src.getPageIndices());
+      pages.forEach(p=>outPdf.addPage(p));
+    }
+    const outBytes=await outPdf.save();
+    setStatus('status-merge','');
+    showResult('result-merge','merged.pdf', new Blob([outBytes],{type:'application/pdf'}));
+  }catch(err){ setStatus('status-merge','Error: '+err.message, true); }
+});
+
+// ================= SPLIT =================
+let splitFile=null;
+setupDropzone('dz-split','in-split', files=>{
+  if(!files.length) return;
+  splitFile=files[0];
+  document.getElementById('list-split').innerHTML='';
+  document.getElementById('list-split').appendChild(makeFileRow(splitFile, ()=>{
+    splitFile=null; document.getElementById('list-split').innerHTML='';
+    document.getElementById('split-options').style.display='none';
+    document.getElementById('range-fields').style.display='none';
+    document.getElementById('btn-split').disabled=true;
+  }, false));
+  document.getElementById('split-options').style.display='flex';
+  document.getElementById('range-fields').style.display='flex';
+  document.getElementById('btn-split').disabled=false;
+}, false);
+document.querySelectorAll('input[name="splitmode"]').forEach(r=>{
+  r.addEventListener('change', ()=>{
+    document.getElementById('range-fields').style.display = r.value==='range'&&r.checked ? 'flex':'none';
+  });
+});
+document.getElementById('btn-split').addEventListener('click', async ()=>{
+  if(!splitFile) return;
+  const mode=document.querySelector('input[name="splitmode"]:checked').value;
+  setStatus('status-split','Processing locally…');
+  try{
+    const bytes=await splitFile.arrayBuffer();
+    const src=await PDFDocument.load(bytes);
+    const total=src.getPageCount();
+    if(mode==='range'){
+      let from=parseInt(document.getElementById('split-from').value)||1;
+      let to=parseInt(document.getElementById('split-to').value)||total;
+      from=Math.max(1,from); to=Math.min(total,to);
+      if(from>to){ setStatus('status-split','"From" must be before "To".', true); return; }
+      const outPdf=await PDFDocument.create();
+      const idxs=[]; for(let i=from-1;i<=to-1;i++) idxs.push(i);
+      const pages=await outPdf.copyPages(src, idxs);
+      pages.forEach(p=>outPdf.addPage(p));
+      const outBytes=await outPdf.save();
+      setStatus('status-split','');
+      showResult('result-split',`pages-${from}-${to}.pdf`, new Blob([outBytes],{type:'application/pdf'}));
+    } else {
+      const zip=new JSZip();
+      for(let i=0;i<total;i++){
+        const outPdf=await PDFDocument.create();
+        const [p]=await outPdf.copyPages(src,[i]);
+        outPdf.addPage(p);
+        const b=await outPdf.save();
+        zip.file(`page-${i+1}.pdf`, b);
+      }
+      const zipBlob=await zip.generateAsync({type:'blob'});
+      setStatus('status-split','');
+      showResult('result-split','pages.zip', zipBlob);
+    }
+  }catch(err){ setStatus('status-split','Error: '+err.message, true); }
+});
+
+// ================= ROTATE =================
+let rotateFile=null;
+setupDropzone('dz-rotate','in-rotate', files=>{
+  if(!files.length) return;
+  rotateFile=files[0];
+  const list=document.getElementById('list-rotate');
+  list.innerHTML='';
+  list.appendChild(makeFileRow(rotateFile, ()=>{
+    rotateFile=null; list.innerHTML='';
+    document.getElementById('rotate-options').style.display='none';
+    document.getElementById('btn-rotate').disabled=true;
+  }, false));
+  document.getElementById('rotate-options').style.display='flex';
+  document.getElementById('btn-rotate').disabled=false;
+}, false);
+document.getElementById('btn-rotate').addEventListener('click', async ()=>{
+  if(!rotateFile) return;
+  const angle=parseInt(document.getElementById('rotate-angle').value);
+  setStatus('status-rotate','Rotating locally…');
+  try{
+    const bytes=await rotateFile.arrayBuffer();
+    const doc=await PDFDocument.load(bytes);
+    doc.getPages().forEach(p=>p.setRotation(degrees((p.getRotation().angle+angle)%360)));
+    const outBytes=await doc.save();
+    setStatus('status-rotate','');
+    showResult('result-rotate','rotated.pdf', new Blob([outBytes],{type:'application/pdf'}));
+  }catch(err){ setStatus('status-rotate','Error: '+err.message, true); }
+});
+
+// ================= REORDER / DELETE =================
+let reorderDoc=null, reorderOrder=[]; // order = array of original page indices
+setupDropzone('dz-reorder','in-reorder', async files=>{
+  if(!files.length) return;
+  setStatus('status-reorder','Loading pages…');
+  const bytes=await files[0].arrayBuffer();
+  reorderDoc={ bytesForJs: bytes.slice(0) };
+  const loadingTask=pdfjsLib.getDocument({data:bytes});
+  const pdf=await loadingTask.promise;
+  reorderOrder=Array.from({length:pdf.numPages}, (_,i)=>i);
+  reorderDoc.pdfjs=pdf;
+  reorderDoc.origBytes=bytes;
+  await renderReorderThumbs();
+  document.getElementById('btn-reorder').disabled=false;
+  setStatus('status-reorder','');
+}, false);
+async function renderReorderThumbs(){
+  const container=document.getElementById('thumbs-reorder');
+  container.innerHTML='';
+  for(let i=0;i<reorderOrder.length;i++){
+    const pageIdx=reorderOrder[i];
+    const page=await reorderDoc.pdfjs.getPage(pageIdx+1);
+    const viewport=page.getViewport({scale:0.3});
+    const canvas=document.createElement('canvas');
+    canvas.width=viewport.width; canvas.height=viewport.height;
+    await page.render({canvasContext:canvas.getContext('2d'), viewport}).promise;
+    const thumb=document.createElement('div');
+    thumb.className='thumb'; thumb.draggable=true; thumb.dataset.i=i;
+    thumb.appendChild(canvas);
+    const label=document.createElement('div');
+    label.className='pnum'; label.textContent='Page '+(pageIdx+1);
+    thumb.appendChild(label);
+    const del=document.createElement('button');
+    del.className='del'; del.textContent='×';
+    del.addEventListener('click', ()=>{ reorderOrder.splice(i,1); renderReorderThumbs(); });
+    thumb.appendChild(del);
+    container.appendChild(thumb);
+  }
+  let dragIdx=null;
+  container.querySelectorAll('.thumb').forEach(t=>{
+    t.addEventListener('dragstart',()=>{dragIdx=parseInt(t.dataset.i);t.classList.add('dragging');});
+    t.addEventListener('dragend',()=>t.classList.remove('dragging'));
+    t.addEventListener('dragover',e=>e.preventDefault());
+    t.addEventListener('drop',e=>{
+      e.preventDefault();
+      const dropIdx=parseInt(t.dataset.i);
+      if(dragIdx===null||dragIdx===dropIdx) return;
+      const [moved]=reorderOrder.splice(dragIdx,1);
+      reorderOrder.splice(dropIdx,0,moved);
+      renderReorderThumbs();
+    });
+  });
+}
+document.getElementById('btn-reorder').addEventListener('click', async ()=>{
+  if(!reorderDoc) return;
+  setStatus('status-reorder','Saving…');
+  try{
+    const src=await PDFDocument.load(reorderDoc.origBytes);
+    const outPdf=await PDFDocument.create();
+    const pages=await outPdf.copyPages(src, reorderOrder);
+    pages.forEach(p=>outPdf.addPage(p));
+    const outBytes=await outPdf.save();
+    setStatus('status-reorder','');
+    showResult('result-reorder','reordered.pdf', new Blob([outBytes],{type:'application/pdf'}));
+  }catch(err){ setStatus('status-reorder','Error: '+err.message, true); }
+});
+
+// ================= IMAGES -> PDF =================
+let imgFiles=[];
+setupDropzone('dz-img2pdf','in-img2pdf', files=>{
+  imgFiles.push(...files.filter(f=>/\.(png|jpe?g)$/i.test(f.name) || /^image\/(png|jpe?g)$/i.test(f.type)));
+  renderImgList();
+}, true);
+function renderImgList(){
+  const list=document.getElementById('list-img2pdf');
+  list.innerHTML='';
+  imgFiles.forEach((f,i)=>{
+    list.appendChild(makeFileRow(f, ()=>{imgFiles.splice(i,1);renderImgList();}, true));
+  });
+  enableListDrag(list, imgFiles, renderImgList);
+  document.getElementById('btn-img2pdf').disabled = imgFiles.length<1;
+}
+document.getElementById('btn-img2pdf').addEventListener('click', async ()=>{
+  setStatus('status-img2pdf','Building PDF locally…');
+  try{
+    const outPdf=await PDFDocument.create();
+    for(const f of imgFiles){
+      const bytes=await f.arrayBuffer();
+      const isPng=/\.png$/i.test(f.name) || f.type==='image/png';
+      const img=isPng? await outPdf.embedPng(bytes) : await outPdf.embedJpg(bytes);
+      const page=outPdf.addPage([img.width,img.height]);
+      page.drawImage(img,{x:0,y:0,width:img.width,height:img.height});
+    }
+    const outBytes=await outPdf.save();
+    setStatus('status-img2pdf','');
+    showResult('result-img2pdf','images.pdf', new Blob([outBytes],{type:'application/pdf'}));
+  }catch(err){ setStatus('status-img2pdf','Error: '+err.message, true); }
+});
+
+// ================= PAGE NUMBERS =================
+let pagenumFile=null;
+setupDropzone('dz-pagenum','in-pagenum', files=>{
+  if(!files.length) return;
+  pagenumFile=files[0];
+  const list=document.getElementById('list-pagenum');
+  list.innerHTML='';
+  list.appendChild(makeFileRow(pagenumFile, ()=>{
+    pagenumFile=null; list.innerHTML='';
+    document.getElementById('pagenum-options').style.display='none';
+    document.getElementById('btn-pagenum').disabled=true;
+  }, false));
+  document.getElementById('pagenum-options').style.display='flex';
+  document.getElementById('btn-pagenum').disabled=false;
+}, false);
+document.getElementById('btn-pagenum').addEventListener('click', async ()=>{
+  if(!pagenumFile) return;
+  const pos=document.getElementById('pagenum-pos').value;
+  const start=parseInt(document.getElementById('pagenum-start').value)||1;
+  setStatus('status-pagenum','Adding page numbers locally…');
+  try{
+    const bytes=await pagenumFile.arrayBuffer();
+    const doc=await PDFDocument.load(bytes);
+    const font=await doc.embedFont(StandardFonts.Helvetica);
+    const pages=doc.getPages();
+    pages.forEach((page,i)=>{
+      const {width}=page.getSize();
+      const text=String(start+i);
+      const size=10;
+      const tw=font.widthOfTextAtSize(text,size);
+      let x, y=24;
+      if(pos.includes('right')) x=width-30-tw;
+      else if(pos.includes('left')) x=30;
+      else x=(width-tw)/2;
+      if(pos.startsWith('top')) y=page.getSize().height-30;
+      page.drawText(text,{x,y,size,font,color:rgb(0.2,0.2,0.2)});
+    });
+    const outBytes=await doc.save();
+    setStatus('status-pagenum','');
+    showResult('result-pagenum','numbered.pdf', new Blob([outBytes],{type:'application/pdf'}));
+  }catch(err){ setStatus('status-pagenum','Error: '+err.message, true); }
+});
+
+// ================= WATERMARK =================
+let wmFile=null;
+setupDropzone('dz-watermark','in-watermark', files=>{
+  if(!files.length) return;
+  wmFile=files[0];
+  const list=document.getElementById('list-watermark');
+  list.innerHTML='';
+  list.appendChild(makeFileRow(wmFile, ()=>{
+    wmFile=null; list.innerHTML='';
+    document.getElementById('watermark-options').style.display='none';
+    document.getElementById('btn-watermark').disabled=true;
+  }, false));
+  document.getElementById('watermark-options').style.display='flex';
+  document.getElementById('btn-watermark').disabled=false;
+}, false);
+document.getElementById('btn-watermark').addEventListener('click', async ()=>{
+  if(!wmFile) return;
+  const text=document.getElementById('wm-text').value||'WATERMARK';
+  const opacity=parseFloat(document.getElementById('wm-opacity').value);
+  setStatus('status-watermark','Stamping locally…');
+  try{
+    const bytes=await wmFile.arrayBuffer();
+    const doc=await PDFDocument.load(bytes);
+    const font=await doc.embedFont(StandardFonts.HelveticaBold);
+    doc.getPages().forEach(page=>{
+      const {width,height}=page.getSize();
+      const size=Math.min(width,height)/8;
+      const tw=font.widthOfTextAtSize(text,size);
+      page.drawText(text,{
+        x:width/2 - tw/2, y:height/2, size, font,
+        color:rgb(0.6,0.1,0.1), opacity, rotate:degrees(45)
+      });
+    });
+    const outBytes=await doc.save();
+    setStatus('status-watermark','');
+    showResult('result-watermark','watermarked.pdf', new Blob([outBytes],{type:'application/pdf'}));
+  }catch(err){ setStatus('status-watermark','Error: '+err.message, true); }
+});
+</script>
+</body>
+</html>
